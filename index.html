@@ -66,6 +66,8 @@ button.ship:hover{border-color:var(--red)}
 @keyframes pop{0%{transform:translateY(6px) scale(.6);opacity:0}25%{transform:translateY(-4px) scale(1.15);opacity:1}100%{transform:translateY(-22px) scale(1);opacity:0}}
 .port .sec{cursor:pointer}.bubble{position:absolute;left:5%;top:10%;max-width:46%;background:#fffdf5;border:2px solid var(--deep);border-radius:14px 14px 14px 2px;padding:8px 12px;font-weight:700;box-shadow:0 4px 10px #0003;font-size:15px}.bubble[hidden]{display:none}
 .eqi{width:34px;height:34px;object-fit:contain;flex:0 0 auto;vertical-align:middle}
+.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.btn.fm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:13px;color:var(--mute)}.btn.fm.on{background:var(--deep);border-color:#0c2230;color:#fff}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.medal{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:#fffdf6;border:1.5px solid var(--line);border-radius:8px;padding:8px 4px;box-shadow:0 2px 0 #dccca4}.medal b{font-family:var(--disp);font-size:16px}.medal small{color:var(--mute);font-size:11.5px;line-height:1.3}.medal.off b{color:var(--mute)}
 .plane{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fffdf5;border:1.5px solid #9d8a5e;border-bottom-width:4px;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;width:112px;line-height:1.25}
 .plane img{width:84px;height:56px;object-fit:contain}
 .bk svg{display:block;width:100%;height:auto}
@@ -240,6 +242,18 @@ function talkLine(u){const f=S.fleets[0].map(U),t=now();if(f.some(x=>x.hp<=maxHp
 const PRACP=[[[1,2,9,13],[3,4,8,14],[5,2,10,16]],[[6,11,14,17,20],[5,10,13,18,22],[7,12,16,17,21]],[[7,12,15,18,19,21],[6,12,16,19,22,23],[7,11,15,17,18,23]]];
 const dayN=()=>{const d=new Date();return d.getFullYear()*372+d.getMonth()*31+d.getDate()};
 const pracIds=i=>PRACP[i][(dayN()+i)%3];
+const FORM=[{"k": "line", "n": "單縱陣", "d": "火力 +10%、雷裝 +10%，迴避 -5%。主力砲雷戰用。", "m": {"fire": 1.1, "torp": 1.1, "evade": 0.95, "air": 1}, "svg": "<svg viewBox=\"0 0 40 40\" width=\"40\" height=\"40\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"5\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"11\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"17\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"23\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"29\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"35\" r=\"3.4\" fill=\"currentColor\"/></svg>"}, {"k": "double", "n": "複縱陣", "d": "裝甲 +10%、迴避 +5%，雷裝 -10%。攻守平衡。", "m": {"fire": 1, "torp": 0.9, "evade": 1.05, "armor": 1.1, "air": 1}, "svg": "<svg viewBox=\"0 0 40 40\" width=\"40\" height=\"40\" aria-hidden=\"true\"><circle cx=\"14\" cy=\"10\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"26\" cy=\"10\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"14\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"26\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"14\" cy=\"30\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"26\" cy=\"30\" r=\"3.4\" fill=\"currentColor\"/></svg>"}, {"k": "ring", "n": "輪形陣", "d": "敵方空襲傷害 -35%，火力 -10%。對付空母用。", "m": {"fire": 0.9, "torp": 0.9, "evade": 1, "air": 0.65}, "svg": "<svg viewBox=\"0 0 40 40\" width=\"40\" height=\"40\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"6\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"34\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"7\" cy=\"14\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"33\" cy=\"14\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"27\" r=\"3.4\" fill=\"currentColor\"/></svg>"}, {"k": "abreast", "n": "單橫陣", "d": "迴避 +15%，火力 -15%。想保全艦隊時用。", "m": {"fire": 0.85, "torp": 1, "evade": 1.15, "air": 1}, "svg": "<svg viewBox=\"0 0 40 40\" width=\"40\" height=\"40\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"11\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"17\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"23\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"29\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/><circle cx=\"35\" cy=\"20\" r=\"3.4\" fill=\"currentColor\"/></svg>"}];
+const curForm=()=>FORM.find(f=>f.k===(run&&run.fm||S.fm))||FORM[0];
+const MEDALS=[
+{t:'初陣',d:'完成第 1 場戰鬥',c:'#b9794a',v:()=>S.stat.battle>=1},{t:'百戰',d:'完成 100 場戰鬥',c:'#c9982f',v:()=>S.stat.battle>=100},
+{t:'完全勝利',d:'取得 10 次 S 勝',c:'#c9982f',v:()=>(S.stat.s||0)>=10},{t:'獵霧者',d:'擊沉 100 艘敵艦',c:'#8fa3ad',v:()=>(S.stat.kill||0)>=100},
+{t:'聯合艦隊',d:'所屬艦達到 20 艘',c:'#8fa3ad',v:()=>S.ships.length>=20},{t:'圖鑑過半',d:'圖鑑發現 15 艘',c:'#b9794a',v:()=>S.seen.length>=15},
+{t:'圖鑑完成',d:'圖鑑發現全部艦艇',c:'#c9982f',v:()=>S.seen.length>=SHIPS.length},{t:'近海平定',d:'攻略第一海域',c:'#b9794a',v:()=>S.cleared>=4},
+{t:'南方制壓',d:'攻略第二海域',c:'#8fa3ad',v:()=>S.cleared>=7},{t:'霧散',d:'攻略第三海域',c:'#c9982f',v:()=>S.cleared>=10},
+{t:'改裝工廠',d:'完成 5 次改裝',c:'#8fa3ad',v:()=>(S.stat.kai||0)>=5},{t:'兵器廠',d:'成功開發 20 件裝備',c:'#8fa3ad',v:()=>(S.stat.dev||0)>=20},
+{t:'無沉沒',d:'完成 30 場戰鬥且沒有任何艦沉沒',c:'#c9982f',v:()=>S.stat.battle>=30&&!(S.stat.lost||0)}];
+const medalSVG=(c,on)=>`<svg viewBox="0 0 48 60" width="48" height="60" aria-hidden="true"><path d="M14 0h8l4 18h-6zM34 0h-8l-4 18h6z" fill="${on?'#17384c':'#c5c9c8'}"/><path d="M22 0h4l2 18h-8z" fill="${on?'#d5452c':'#d9dcdb'}"/><circle cx="24" cy="38" r="19" fill="${on?c:'#d9dcdb'}" stroke="${on?'#0003':'#bfc4c3'}" stroke-width="2"/><circle cx="24" cy="38" r="13" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/><path d="M24 28l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#fff" opacity="${on?.9:.5}"/></svg>`;
+const admLv=()=>Math.floor(Math.sqrt((S.stat.aexp||0)/120))+1;
 const PRAC=[{t:'新銳艦隊',d:'比你的艦隊低幾級，適合練手',dl:-3,ids:[1,2,9,13]},{t:'同級艦隊',d:'等級相近的均衡編成',dl:2,ids:[6,11,14,17,20]},{t:'精銳艦隊',d:'等級更高的主力艦隊，經驗最多',dl:8,ids:[7,12,15,18,19,21]}];
 const curMap=()=>run.pr!=null?{n:'演習',t:PRAC[run.pr].t,d:PRAC[run.pr].d,nodes:['x'],exp:0,drop:[]}:MAPS[run.mi];
 function pracCheck(){if(!S.prac||S.prac.day!==today())S.prac={day:today(),used:0}}
@@ -318,10 +332,10 @@ function tick(){const t=now();let dirty=dailyCheck();
 }
 function renderRes(){const r=S.res;$('#res').innerHTML=`<span class="rf"><b>燃</b>${r.fuel}</span><span class="ra"><b>彈</b>${r.ammo}</span><span class="rs"><b>鋼</b>${r.steel}</span><span class="rb"><b>鋁</b>${r.baux}</span><span class="rk"><b>修</b>${S.bucket}</span>`}
 function renderNav(){const t=now(),dot={build:S.build.some(b=>b&&b.end<=t),exped:S.exped&&S.exped.end<=t,quest:qReady()>0};
-  $('#nav').innerHTML=[['home','母港'],['fleet','編成'],['sortie','出擊'],['build','建造'],['dock','入渠'],['exped','遠征'],['quest','任務'],['book','圖鑑']].map(([k,n])=>`<button class="${view===k?'on':''}" data-act="go" data-v="${k}">${n}${dot[k]?'<i></i>':''}</button>`).join('')}
+  $('#nav').innerHTML=[['home','母港'],['fleet','編成'],['sortie','出擊'],['build','建造'],['dock','入渠'],['exped','遠征'],['quest','任務'],['book','圖鑑'],['record','戰績']].map(([k,n])=>`<button class="${view===k?'on':''}" data-act="go" data-v="${k}">${n}${dot[k]?'<i></i>':''}</button>`).join('')}
 
 /* 畫面 */
-function render(){renderRes();renderNav();$('#view').innerHTML=({home:vHome,fleet:vFleet,sortie:vSortie,build:vBuild,dock:vDock,exped:vExped,quest:vQuest,book:vBook})[view]()}
+function render(){renderRes();renderNav();$('#view').innerHTML=({home:vHome,fleet:vFleet,sortie:vSortie,build:vBuild,dock:vDock,exped:vExped,quest:vQuest,book:vBook,record:vRecord})[view]()}
 function supplyCost(fi){let fuel=0,ammo=0;S.fleets[fi].forEach(id=>{const u=U(id),d=D(u.id);fuel+=Math.ceil(d.fuel*(100-u.fuel)/100);ammo+=Math.ceil(d.ammo*(100-u.ammo)/100)});return{fuel,ammo}}
 function vHome(){const fs=U(S.fleets[0][0]),t=now(),notes=[];
   S.build.forEach(b=>{if(b&&b.end<=t)notes.push(['新艦建造完成，等待領取','build','前往建造'])});
@@ -365,6 +379,11 @@ function qRow(q,v,done,act){const ok=v>=q.n;return `<div class="map" style="${do
 function vQuest(){dailyCheck();const n=qReady(),main=QUESTS.slice().sort((a,b)=>S.qdone.includes(a.id)-S.qdone.includes(b.id));
   return `<section class="panel"><h2>每日任務</h2><div class="row" style="justify-content:space-between"><div class="sub">每天午夜重置，今日已完成 ${S.daily.done.length}/${DAILY.length}。</div><button class="btn" data-act="qAll" ${n?'':'disabled'}>全部領取（${n}）</button></div>${DAILY.map(q=>qRow(q,S.daily.c[q.k]||0,S.daily.done.includes(q.id),'dClaim')).join('')}</section>
   <section class="panel"><h2>主線任務</h2><div class="sub">已完成 ${S.qdone.length}/${QUESTS.length}。</div>${main.map(q=>qRow(q,q.v(),S.qdone.includes(q.id),'qClaim')).join('')}</section>`}
+function vRecord(){const st=S.stat,a=st.aexp||0,lv=admLv(),nx=lv*lv*120,pv=(lv-1)*(lv-1)*120,got=MEDALS.filter(m=>m.v()).length,row=(k,v)=>`<span><em>${k}</em>${v}</span>`;
+  return `<section class="panel"><h2>提督資料</h2><div class="row" style="align-items:baseline;gap:14px"><div class="timer" style="font-size:30px">Lv ${lv}</div><div class="sub">提督經驗 ${a}，距離下一級還要 ${nx-a}</div></div>${hpBar(a-pv,nx-pv)}
+  <div class="stats">${row('出擊戰鬥',st.battle)}${row('勝利',st.win||0)}${row('S 勝',st.s||0)}${row('擊沉敵艦',st.kill||0)}${row('演習',st.prac||0)}${row('遠征',st.exped)}${row('建造',st.build)}${row('開發成功',st.dev||0)}${row('改裝',st.kai||0)}${row('近代化改修',st.mod||0)}${row('攻略海域',S.cleared+'/'+MAPS.length)}${row('沉沒',st.lost||0)}</div>
+  <div class="sub">戰績從這個版本開始累計，之前的勝場和擊沉數沒有紀錄。</div></section>
+  <section class="panel"><h2>勳章</h2><div class="sub">已取得 ${got}/${MEDALS.length}</div><div class="medals">${MEDALS.map(m=>{const on=m.v();return `<div class="medal ${on?'':'off'}">${medalSVG(m.c,on)}<b>${m.t}</b><small>${m.d}</small></div>`}).join('')}</div></section>`}
 function vBook(){return `<section class="panel"><h2>艦船圖鑑</h2><div class="sub">已發現 ${S.seen.length}/${SHIPS.length}</div><div class="bk">${SHIPS.map(d=>S.seen.includes(d.id)?`<div class="r${d.rar}"><span class="bp"><img src="art/s${d.id}.webp" alt="" loading="lazy"></span><b style="color:var(--ink)">${d.name}</b><small>${TYPE[d.type].n}・稀有度 ${d.rar}</small></div>`:`<div class="un"><span class="bp"><img src="art/s${d.id}.webp" alt="" loading="lazy"></span><b style="color:var(--mute)">？？？</b><small>${TYPE[d.type].n}</small></div>`).join('')}</div></section>`}
 
 /* 出擊與戰鬥 */
@@ -376,7 +395,7 @@ function vSortie(){if(run)return vBattle();pracCheck();const f=S.fleets[0].map(U
 function routeHTML(){const m=curMap();return `<div class="route">${m.nodes.map((_,i)=>`${i?'<s></s>':''}<b class="${i<run.ni||(i===run.ni&&run.stage==='result')?'done':i===run.ni?'cur':''} ${i===m.nodes.length-1?'boss':''}">${i===m.nodes.length-1?'主':i+1}</b>`).join('')}</div>`}
 function unitHTML(x){return `<div class="unit ${x.hp<=0?'dead':''}" id="u-${x.k}">${x.side?(x.sid===205?`<div class="mini face" style="background-image:url(art/boss.webp);${fp('boss',2.7)}"></div>`:x.sid<100?`<div class="mini face" style="background-image:url(art/s${x.sid}.webp);${fp(x.sid,2.7)}"></div>`:`<div class="mini en">${shipSVG(x.type,x.sid,1)}</div>`):`<div class="mini face" style="background-image:url(art/s${x.sid}.webp);${fp(x.sid,2.7)}"></div>`}<div class="l"><span>${x.name}</span><span>${x.hp}/${x.max}</span></div>${hpBar(x.hp,x.max)}</div>`}
 function vBattle(){const m=curMap();let ctl='';
-  if(run.stage==='node')ctl=`<div class="row"><button class="btn pri" data-act="fight">接敵，開始戰鬥</button><button class="btn" data-act="retreat">撤退</button></div>`;
+  if(run.stage==='node')ctl=`<div class="sub">選擇陣形：${curForm().d}</div><div class="forms">${FORM.map(f=>`<button class="btn fm ${f===curForm()?'on':''}" data-act="form" data-k="${f.k}">${f.svg}<span>${f.n}</span></button>`).join('')}</div><div class="row"><button class="btn pri" data-act="fight">接敵，開始戰鬥</button><button class="btn" data-act="retreat">撤退</button></div>`;
   else if(run.stage==='play')ctl=`<div class="row"><button class="btn" data-act="skip">略過演出</button></div>`;
   else if(run.stage==='night')ctl=`<div class="sub">敵艦尚未全滅。夜戰的砲雷擊威力更高，但我方也會受到攻擊。</div><div class="row"><button class="btn pri" data-act="night">夜戰突入</button><button class="btn" data-act="noNight">不追擊</button></div>`;
   else if(run.stage==='result'){const r=run.result,last=run.ni===m.nodes.length-1,fs=run.P[0],bad=run.P.filter(x=>x.hp>0&&x.hp<=x.max*.25);
@@ -397,7 +416,7 @@ function phaseDay(P,E){const ev=[],foe=x=>x.side?P:E,over=()=>!alive(E).length;
   const cvs=q=>q.filter(x=>x.type==='CV'&&x.hp>x.max*.5),ap=q=>cvs(q).reduce((n,c)=>n+c.planes.filter(p=>p==='f').length*10*(1+c.lv*.02),0);
   if(cvs(P).length||cvs(E).length){const r=(ap(P)+1)/(ap(E)+1),st=r>=2?['制空權確保',1.25,.7]:r>=1.2?['航空優勢',1.1,.85]:r>1/1.2?['航空均衡',1,1]:r>.5?['航空劣勢',.85,1.1]:['制空權喪失',.7,1.25];
     ev.push({ph:'航空戰　我方'+st[0]});
-    [...cvs(P).map(c=>[c,st[1]]),...cvs(E).map(c=>[c,st[2]])].forEach(([c,m])=>c.planes.forEach(p=>{if(p==='b')attack(ev,c,foe(c),c.fire*.9*m,'艦爆隊攻擊');if(p==='t')attack(ev,c,foe(c),c.fire*1.15*m,'艦攻隊雷擊')}))}
+    [...cvs(P).map(c=>[c,st[1]]),...cvs(E).map(c=>[c,st[2]])].forEach(([c,m])=>c.planes.forEach(p=>{const am=m*(c.side&&typeof run==='object'&&run&&run.air||1);if(p==='b')attack(ev,c,foe(c),c.fire*.9*am,'艦爆隊攻擊');if(p==='t')attack(ev,c,foe(c),c.fire*1.15*am,'艦攻隊雷擊')}))}
   const rounds=[...P,...E].some(x=>x.type==='BB'&&x.hp>0)?2:1;
   for(let r=0;r<rounds&&!over();r++){ev.push({ph:rounds>1?`砲擊戰 第 ${r+1} 輪`:'砲擊戰'});
     alive([...P,...E]).sort((a,b)=>TYPE[a.type].rg-TYPE[b.type].rg||R()-.5).forEach(x=>{if(x.type==='CV'&&(x.hp<=x.max*.5||!x.planes.some(p=>p!=='f')))return;attack(ev,x,foe(x),x.fire,x.type==='CV'?'艦載機攻擊':'砲擊')})}
@@ -421,6 +440,7 @@ function finish(){if(run.pr!=null)return finishPrac();const m=MAPS[run.mi],P=run
   const exp=Math.round(m.exp*(boss?1.5:1)*({S:1.2,A:1,B:1,C:.8,D:.5})[rank]),mvp=P.reduce((a,b)=>b.dealt>a.dealt?b:a),sunk=[];
   P.forEach((x,i)=>{const u=U(x.uid);u.hp=x.hp;if(x.hp<=0){sunk.push(x.name);S.ships=S.ships.filter(s=>s.uid!==x.uid);S.fleets[0]=S.fleets[0].filter(id=>id!==x.uid)}else gain(u,exp*(i===0?1.5:1)*(x===mvp?2:1))});
   let drop=null;if('SAB'.includes(rank)&&S.ships.length<MAXSHIP&&R()<(boss?.7:.4)){const pool=SHIPS.filter(d=>m.drop.includes(d.type));const d=wpick(pool,d=>[6,3,1.2,.4][d.rar-1]);addShip(d.id);drop=d.name}
+  S.stat.aexp=(S.stat.aexp||0)+exp;S.stat.kill=(S.stat.kill||0)+eS;S.stat.lost=(S.stat.lost||0)+sunk.length;if(rank==='S')S.stat.s=(S.stat.s||0)+1;if('SAB'.includes(rank))S.stat.win=(S.stat.win||0)+1;
   let clear=false;if(boss&&'SAB'.includes(rank)&&S.cleared<run.mi+1){S.cleared=run.mi+1;clear=true}
   sfx('SA'.includes(rank)?'ok':'CD'.includes(rank)?'bad':'ok');S.stat.battle++;dcount('battle');run.result={rank,exp,mvp:mvp.name,sunk,drop,clear};run.stage='result';save();render()}
 function finishPrac(){const P=run.P,E=run.E,sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),eS=E.filter(x=>x.hp<=0).length;
@@ -472,6 +492,7 @@ dev(d){const c=DEVC[d.c];if(!c)return;if(S.equip.length>=80){toast('裝備已達
   if(R()<.25){save();toast('開發失敗，沒有得到裝備');render();return}
   const q=wpick(EQ.filter(e=>e.c===d.c),e=>e.w);S.equip.push({eid:S.eseq++,id:q.id,on:0});S.stat.dev=(S.stat.dev||0)+1;save();toast('開發成功：'+q.n);render()},
 eqScrap(d){const i=S.equip.findIndex(e=>!e.on&&e.id===+d.id);if(i<0)return;S.equip.splice(i,1);S.res.steel+=5;save();render()},
+form(d){S.fm=d.k;if(run)run.fm=d.k;save();render()},
 plane(d){const u=U(+d.uid),p=planesOf(u),i=+d.i;p[i]={f:'b',b:'t',t:'f'}[p[i]];save();ACT.detail({uid:u.uid})},
 preset(d){const a=d.r.split(',');['fuel','ammo','steel','baux'].forEach((k,i)=>$('#in-'+k).value=a[i])},
 build(){const i=S.build.indexOf(null);if(i<0){toast('船渠已滿');return}
@@ -502,7 +523,7 @@ prac(d){pracCheck();const f=S.fleets[0].map(U),i=+d.i;if(!f.length){toast('第�
   if(f.some(u=>repairing(u.uid))){toast('有成員正在入渠');return}
   const lv=Math.max(1,Math.round(f.reduce((n,u)=>n+u.lv,0)/f.length)+PRAC[i].dl);S.prac.used++;run={pr:i,mi:-1,ni:0,stage:'node'};
   run.P=f.map((u,j)=>{const x=mkP(u,j);x.hp=x.h0=x.max;x.protect=true;x.am=1;return x});run.E=pracIds(i).map((id,j)=>mkPE(id,lv,j));run.logHTML='';save();play(phaseDay(run.P,run.E),afterDay)},
-fight(){const m=MAPS[run.mi],f=S.fleets[0].map(U);run.P=f.map(mkP);run.E=[...m.nodes[run.ni]].map((c,i)=>mkE(c,i,m.mul||1));run.logHTML='';
+fight(){const m=MAPS[run.mi],f=S.fleets[0].map(U),fm=curForm().m;run.P=f.map(mkP);run.P.forEach(x=>{['fire','torp','evade','armor'].forEach(k=>{if(fm[k])x[k]=Math.round(x[k]*fm[k])})});run.air=fm.air;run.E=[...m.nodes[run.ni]].map((c,i)=>mkE(c,i,m.mul||1));run.logHTML='';
   f.forEach(u=>{u.fuel=Math.max(0,u.fuel-20);u.ammo=Math.max(0,u.ammo-20)});save();play(phaseDay(run.P,run.E),afterDay)},
 skip(){if(!playT)return;clearInterval(playT);playT=null;run.q.forEach(e=>applyEv(e,false));run.q=[];const d=run.done;run.done=null;d()},
 night(){play(phaseNight(run.P,run.E),finish)},
