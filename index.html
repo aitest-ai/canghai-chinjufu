@@ -62,6 +62,9 @@ button.ship:hover{border-color:var(--red)}
 .btn.eq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-align:left;font-size:14px}.btn.eq small{color:var(--mute);font-weight:500;flex-basis:100%}.btn.eq.empty{border-style:dashed;color:var(--mute);justify-content:center;min-width:90px}
 .code{width:100%;height:120px;font:12px/1.4 ui-monospace,Consolas,monospace;border:1.5px solid #9d8a5e;border-radius:8px;padding:8px;background:#fff;color:var(--ink);word-break:break-all;resize:vertical}
 .guide{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:5px}
+.unit{position:relative}.dmg{position:absolute;right:8px;top:-6px;font:700 17px var(--disp);color:#d5452c;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none;animation:pop .8s ease-out forwards}.dmg.c{font-size:24px;color:#b3001b}.dmg.m{color:#4d6470;font-size:13px}
+@keyframes pop{0%{transform:translateY(6px) scale(.6);opacity:0}25%{transform:translateY(-4px) scale(1.15);opacity:1}100%{transform:translateY(-22px) scale(1);opacity:0}}
+.port .sec{cursor:pointer}.bubble{position:absolute;left:5%;top:10%;max-width:46%;background:#fffdf5;border:2px solid var(--deep);border-radius:14px 14px 14px 2px;padding:8px 12px;font-weight:700;box-shadow:0 4px 10px #0003;font-size:15px}.bubble[hidden]{display:none}
 .plane{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fffdf5;border:1.5px solid #9d8a5e;border-bottom-width:4px;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;width:112px;line-height:1.25}
 .plane img{width:84px;height:56px;object-fit:contain}
 .bk svg{display:block;width:100%;height:auto}
@@ -215,6 +218,16 @@ const EQD=id=>EQ.find(e=>e.id===id),SLOT={DD:2,CL:2,CA:3,BB:3,CV:1},DEVC={gun:{f
 const eqOf=u=>S.equip.filter(e=>e.on===u.uid),eqTxt=d=>Object.entries(d.b).map(([k,v])=>SN[k]+' +'+v).join('、');
 const FACE={"1": [0.486, 0.161, 1.525], "2": [0.485, 0.112, 1.435], "3": [0.482, 0.134, 1.44], "4": [0.436, 0.166, 1.645], "5": [0.478, 0.137, 1.528], "6": [0.484, 0.144, 1.508], "7": [0.479, 0.162, 1.485], "8": [0.469, 0.115, 1.449], "9": [0.513, 0.254, 1.488], "10": [0.492, 0.236, 1.515], "11": [0.486, 0.229, 1.468], "12": [0.516, 0.119, 1.372], "13": [0.493, 0.146, 1.364], "14": [0.486, 0.154, 1.438], "15": [0.529, 0.193, 1.449], "16": [0.492, 0.104, 1.32], "17": [0.459, 0.239, 1.475], "18": [0.489, 0.275, 1.461], "19": [0.49, 0.318, 1.429], "20": [0.459, 0.137, 1.48], "21": [0.514, 0.117, 1.513], "22": [0.447, 0.142, 1.525], "23": [0.498, 0.162, 1.459], "boss": [0.491, 0.206, 1.358]};
 function fp(id,Z){const [cx,cy,a]=FACE[id]||[.5,.12,1.45],c=v=>Math.max(0,Math.min(100,v*100)).toFixed(1);return `background-position:${c((cx*Z-.5)/(Z-1))}% ${c((cy*Z*a-.5)/(Z*a-1))}%`}
+let AC=null;
+function sfx(k){if(!S||(S.opt&&S.opt.sound===false))return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),P={hit:[170,60,.16,'square',.07],crit:[240,45,.3,'sawtooth',.1],miss:[900,650,.06,'sine',.03],sink:[280,35,.7,'sawtooth',.09],ok:[620,990,.22,'triangle',.08],bad:[300,150,.3,'triangle',.07]}[k];o.connect(g);g.connect(AC.destination);o.type=P[3];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.start(t);o.stop(t+P[2])}catch(e){}}
+const TALK={DD:['驅逐艦{n}，隨時可以出發！','護衛和夜戰就交給我吧。','魚雷已經裝填完畢。','跑得快可是我的強項。'],CL:['水雷戰隊由{n}帶領。','偵察機準備好了，隨時可以放出去。','驅逐艦們都很有精神呢。'],CA:['重巡{n}，主砲校準完成。','火力和速度，我都不會輸。','夜戰的時候記得叫上我。'],BB:['戰艦{n}，主砲隨時待命。','艦隊決戰就交給我。','穩穩地前進吧，提督。'],CV:['艦載機整備完成，隨時可以起飛。','制空權交給{n}。','今天的風向很適合放飛。'],ALL:['今天的海很平靜。','提督，要不要先看看任務？','演習還有次數的話，去練一下吧。','資源夠的話，開發幾件裝備如何？']};
+function talkLine(u){const f=S.fleets[0].map(U),t=now();if(f.some(x=>x.hp<=maxHp(x)*.5&&!repairing(x.uid)))return '有同伴傷得不輕，提督，先送她們入渠吧。';
+  if(S.build.some(b=>b&&b.end<=t))return '新的同伴造好了，去船渠接她吧。';if(S.exped&&S.exped.end<=t)return '遠征艦隊回來了，去領報酬吧。';
+  if(R()<.5&&qReady())return '任務報酬可以領了，別忘了喔。';const c=supplyCost(0);if(R()<.5&&c.fuel+c.ammo>0)return '燃料和彈藥還沒補滿，出擊前記得補給。';
+  const pool=[...TALK[D(u.id).type],...TALK.ALL];return pool[Math.floor(R()*pool.length)].replace('{n}',nameOf(u))}
+const PRACP=[[[1,2,9,13],[3,4,8,14],[5,2,10,16]],[[6,11,14,17,20],[5,10,13,18,22],[7,12,16,17,21]],[[7,12,15,18,19,21],[6,12,16,19,22,23],[7,11,15,17,18,23]]];
+const dayN=()=>{const d=new Date();return d.getFullYear()*372+d.getMonth()*31+d.getDate()};
+const pracIds=i=>PRACP[i][(dayN()+i)%3];
 const PRAC=[{t:'新銳艦隊',d:'比你的艦隊低幾級，適合練手',dl:-3,ids:[1,2,9,13]},{t:'同級艦隊',d:'等級相近的均衡編成',dl:2,ids:[6,11,14,17,20]},{t:'精銳艦隊',d:'等級更高的主力艦隊，經驗最多',dl:8,ids:[7,12,15,18,19,21]}];
 const curMap=()=>run.pr!=null?{n:'演習',t:PRAC[run.pr].t,d:PRAC[run.pr].d,nodes:['x'],exp:0,drop:[]}:MAPS[run.mi];
 function pracCheck(){if(!S.prac||S.prac.day!==today())S.prac={day:today(),used:0}}
@@ -306,9 +319,9 @@ function vHome(){const fs=U(S.fleets[0][0]),t=now(),notes=[];
   if(qReady())notes.push([`${qReady()} 個任務可以領取報酬`,'quest','前往任務']);
   if(S.ships.length<4)notes.push(['艦隊規模還小，先建造幾艘新艦','build','前往建造']);
   const d=fs&&D(fs.id);
-  return `<section class="panel"><div class="port">${d?`<img class="sec" src="art/s${d.id}.webp" alt="${d.name}">`:''}</div><div class="plate"><div class="info"><div class="sub">秘書艦（第一艦隊旗艦）</div><h1>${d?nameOf(fs):'尚未編成'}</h1>${d?`<div class="meta" style="font-size:13px"><span>${TYPE[d.type].n}</span><span>Lv ${fs.lv}</span><span>耐久 ${fs.hp}/${maxHp(fs)}</span></div>`:''}</div><div class="row"><button class="btn pri" data-act="go" data-v="sortie" style="font-size:18px;padding:9px 26px">出擊</button><button class="btn" data-act="go" data-v="fleet">編成</button><button class="btn" data-act="go" data-v="build">建造</button></div></div></section>
+  return `<section class="panel"><div class="port">${d?`<img class="sec" src="art/s${d.id}.webp" alt="${d.name}" data-act="talk"><div class="bubble" id="bubble" hidden></div>`:''}</div><div class="plate"><div class="info"><div class="sub">秘書艦（第一艦隊旗艦）・點立繪可以和她說話</div><h1>${d?nameOf(fs):'尚未編成'}</h1>${d?`<div class="meta" style="font-size:13px"><span>${TYPE[d.type].n}</span><span>Lv ${fs.lv}</span><span>耐久 ${fs.hp}/${maxHp(fs)}</span></div>`:''}</div><div class="row"><button class="btn pri" data-act="go" data-v="sortie" style="font-size:18px;padding:9px 26px">出擊</button><button class="btn" data-act="go" data-v="fleet">編成</button><button class="btn" data-act="go" data-v="build">建造</button></div></div></section>
   <section class="panel"><h2>提督日誌</h2>${notes.length?notes.map(n=>`<div class="note"><span>${n[0]}</span><button class="btn" data-act="go" data-v="${n[1]}">${n[2]}</button></div>`).join(''):'<div class="sub">目前一切就緒，可以出擊。</div>'}</section>
-  <section class="panel"><h2>鎮守府概況</h2><div class="meta" style="font-size:14px"><span>所屬艦 ${S.ships.length}/${MAXSHIP}</span><span>圖鑑 ${S.seen.length}/${SHIPS.length}</span><span>已攻略海域 ${S.cleared}/${MAPS.length}</span></div><div class="sub">燃料、彈藥、鋼材每 10 秒各回復 3，鋁土回復 1，上限 3000。離開頁面期間也會照常計時。進度只存在這個瀏覽器。</div><div class="row"><button class="btn" data-act="exportSave">匯出存檔</button><button class="btn" data-act="importAsk">匯入存檔</button><button class="btn" data-act="askReset">重新開始遊戲</button></div></section>
+  <section class="panel"><h2>鎮守府概況</h2><div class="meta" style="font-size:14px"><span>所屬艦 ${S.ships.length}/${MAXSHIP}</span><span>圖鑑 ${S.seen.length}/${SHIPS.length}</span><span>已攻略海域 ${S.cleared}/${MAPS.length}</span></div><div class="sub">燃料、彈藥、鋼材每 10 秒各回復 3，鋁土回復 1，上限 3000。離開頁面期間也會照常計時。進度只存在這個瀏覽器。</div><div class="row"><button class="btn" data-act="sound">音效：${S.opt&&S.opt.sound===false?'關':'開'}</button><button class="btn" data-act="exportSave">匯出存檔</button><button class="btn" data-act="importAsk">匯入存檔</button><button class="btn" data-act="askReset">重新開始遊戲</button></div></section>
   <section class="panel"><h2>新手指南</h2><ol class="guide"><li><b>建造</b>：用「巡洋配方」「戰艦配方」多造幾艘，湊滿六艘。</li><li><b>編成</b>：把強的艦放進第一艦隊，出擊前記得補給。</li><li><b>出擊</b>：從 1-1 打起。有艦大破就撤退，硬闖會沉船。</li><li><b>入渠</b>：受損的艦送去修，趕時間用高速修復材。</li><li><b>遠征</b>：第二艦隊放著跑遠征，回來領資源。</li><li><b>演習</b>：每天 3 次，不會受損，練等最快。</li><li><b>強化</b>：到建造分頁開發裝備；Lv 20 可以改裝；多的艦拿去近代化改修。</li><li><b>任務</b>：每日和主線任務都會送資源，記得領。</li></ol></section>`}
 function vFleet(){const f=S.fleets[fleetTab],lock=fleetTab===1&&S.exped,c=supplyCost(fleetTab);let slots='';
   for(let i=0;i<6;i++){const u=U(f[i]);slots+=u?shipRow(u,lock?'':'slot',`<span>燃 ${u.fuel}%</span><span>彈 ${u.ammo}%</span>`).replace('data-uid=',`data-i="${i}" data-uid=`):(lock?'':`<button class="ship empty" data-act="slot" data-i="${i}">${i===0?'旗艦':'第 '+(i+1)+' 艦'}　點此配置</button>`)}
@@ -347,7 +360,7 @@ function vSortie(){if(run)return vBattle();pracCheck();const f=S.fleets[0].map(U
   return `<section class="panel"><h2>出擊海域</h2><div class="sub">第一艦隊 ${f.length} 艦：${f.map(u=>D(u.id).name).join('、')||'尚未編成'}。大破的艦繼續進擊可能沉沒，沉沒後無法復原。</div>
   ${MAPS.map((m,i)=>{const open=i<=S.cleared;return `<div class="map" style="${open?'':'opacity:.45'}"><div class="no">${m.n}</div><div class="info"><div class="nm">${m.t}${i<S.cleared?'<span class="chip g">已攻略</span>':''}${open?'':'<span class="chip">未開放</span>'}</div><div class="sub">${m.d}　共 ${m.nodes.length} 戰</div></div><button class="btn pri" data-act="sortie" data-i="${i}" ${open?'':'disabled'}>出擊</button></div>`}).join('')}</section>
   <section class="panel"><h2>演習</h2><div class="sub">和友軍艦隊對戰。不消耗燃料彈藥、不會受損也不會沉沒，只拿經驗。每天 3 次，今天還剩 ${3-S.prac.used} 次。</div>
-  ${PRAC.map((p,i)=>{const lv=Math.max(1,Math.round(f.reduce((n,u)=>n+u.lv,0)/Math.max(1,f.length))+p.dl);return `<div class="map"><div class="info"><div class="nm">${p.t}<span class="chip">Lv ${lv}</span><span class="chip">${p.ids.length} 艦</span></div><div class="sub">${p.d}：${p.ids.map(id=>D(id).name).join('、')}</div></div><button class="btn pri" data-act="prac" data-i="${i}" ${S.prac.used<3?'':'disabled'}>演習</button></div>`}).join('')}</section>`}
+  ${PRAC.map((p,i)=>{const lv=Math.max(1,Math.round(f.reduce((n,u)=>n+u.lv,0)/Math.max(1,f.length))+p.dl);return `<div class="map"><div class="info"><div class="nm">${p.t}<span class="chip">Lv ${lv}</span><span class="chip">${pracIds(i).length} 艦</span></div><div class="sub">${p.d}：${pracIds(i).map(id=>D(id).name).join('、')}</div></div><button class="btn pri" data-act="prac" data-i="${i}" ${S.prac.used<3?'':'disabled'}>演習</button></div>`}).join('')}</section>`}
 function routeHTML(){const m=curMap();return `<div class="route">${m.nodes.map((_,i)=>`${i?'<s></s>':''}<b class="${i<run.ni||(i===run.ni&&run.stage==='result')?'done':i===run.ni?'cur':''} ${i===m.nodes.length-1?'boss':''}">${i===m.nodes.length-1?'主':i+1}</b>`).join('')}</div>`}
 function unitHTML(x){return `<div class="unit ${x.hp<=0?'dead':''}" id="u-${x.k}">${x.side?(x.sid===205?`<div class="mini face" style="background-image:url(art/boss.webp);${fp('boss',2.7)}"></div>`:x.sid<100?`<div class="mini face" style="background-image:url(art/s${x.sid}.webp);${fp(x.sid,2.7)}"></div>`:`<div class="mini en">${shipSVG(x.type,x.sid,1)}</div>`):`<div class="mini face" style="background-image:url(art/s${x.sid}.webp);${fp(x.sid,2.7)}"></div>`}<div class="l"><span>${x.name}</span><span>${x.hp}/${x.max}</span></div>${hpBar(x.hp,x.max)}</div>`}
 function vBattle(){const m=curMap();let ctl='';
@@ -367,7 +380,7 @@ function attack(ev,a,foes,pow,label){const ts=alive(foes);if(!ts.length||a.hp<=0
   const st=a.hp<=a.max*.25?.4:a.hp<=a.max*.5?.7:1,crit=R()<.12;
   let d=Math.floor(pow*(.75+R()*.5)*st*a.am*(crit?1.5:1)-t.armor*(.4+R()*.5));if(d<1)d=1+Math.floor(R()*3);
   let hp=t.hp-d;if(t.protect&&hp<1)hp=1;if(hp<0)hp=0;d=t.hp-hp;t.hp=hp;a.dealt+=d;
-  ev.push({a:a.k,t:t.k,hp,cls:a.side?'e':'',txt:`${a.name} ${label} → ${t.name}　${crit?'直擊 ':''}${d} 傷害${hp<=0?'，擊沉':''}`})}
+  ev.push({a:a.k,t:t.k,hp,d,crit,cls:a.side?'e':'',txt:`${a.name} ${label} → ${t.name}　${crit?'直擊 ':''}${d} 傷害${hp<=0?'，擊沉':''}`})}
 function phaseDay(P,E){const ev=[],foe=x=>x.side?P:E,over=()=>!alive(E).length;
   const cvs=q=>q.filter(x=>x.type==='CV'&&x.hp>x.max*.5),ap=q=>cvs(q).reduce((n,c)=>n+c.planes.filter(p=>p==='f').length*10*(1+c.lv*.02),0);
   if(cvs(P).length||cvs(E).length){const r=(ap(P)+1)/(ap(E)+1),st=r>=2?['制空權確保',1.25,.7]:r>=1.2?['航空優勢',1.1,.85]:r>1/1.2?['航空均衡',1,1]:r>.5?['航空劣勢',.85,1.1]:['制空權喪失',.7,1.25];
@@ -387,7 +400,7 @@ function applyEv(e,anim){const line=e.ph?`<div class="ph">${e.ph}</div>`:`<div c
   if(!anim)return;const lg=$('#log');if(lg){lg.insertAdjacentHTML('beforeend',line);lg.scrollTop=lg.scrollHeight}
   if(e.ph)return;document.querySelectorAll('.unit.act').forEach(x=>x.classList.remove('act'));
   const a=$('#u-'+e.a),t=$('#u-'+e.t),tu=[...run.P,...run.E].find(x=>x.k===e.t);if(a)a.classList.add('act');
-  if(t&&tu){t.querySelector('.l span:last-child').textContent=e.hp+'/'+tu.max;const b=t.querySelector('.hp i');b.style.width=e.hp/tu.max*100+'%';b.className=hpCls(e.hp,tu.max);if(e.cls!=='m'){t.classList.add('hit');setTimeout(()=>t.classList.remove('hit'),260)}if(e.hp<=0)t.classList.add('dead')}}
+  if(t&&tu){t.querySelector('.l span:last-child').textContent=e.hp+'/'+tu.max;const b=t.querySelector('.hp i');b.style.width=e.hp/tu.max*100+'%';b.className=hpCls(e.hp,tu.max);if(e.cls!=='m'){t.classList.add('hit');setTimeout(()=>t.classList.remove('hit'),260);t.insertAdjacentHTML('beforeend',`<span class="dmg ${e.crit?'c':''}">-${e.d}</span>`);const dm=t.lastElementChild;setTimeout(()=>dm.remove(),800);sfx(e.hp<=0?'sink':e.crit?'crit':'hit')}else{t.insertAdjacentHTML('beforeend','<span class="dmg m">迴避</span>');const dm=t.lastElementChild;setTimeout(()=>dm.remove(),800);sfx('miss')}if(e.hp<=0)t.classList.add('dead')}}
 function afterDay(){if(alive(run.E).length&&alive(run.P).some(x=>x.type!=='CV')){run.stage='night';render()}else finish()}
 function finish(){if(run.pr!=null)return finishPrac();const m=MAPS[run.mi],P=run.P,E=run.E,boss=run.ni===m.nodes.length-1;
   const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),eS=E.filter(x=>x.hp<=0).length;
@@ -397,7 +410,7 @@ function finish(){if(run.pr!=null)return finishPrac();const m=MAPS[run.mi],P=run
   P.forEach((x,i)=>{const u=U(x.uid);u.hp=x.hp;if(x.hp<=0){sunk.push(x.name);S.ships=S.ships.filter(s=>s.uid!==x.uid);S.fleets[0]=S.fleets[0].filter(id=>id!==x.uid)}else gain(u,exp*(i===0?1.5:1)*(x===mvp?2:1))});
   let drop=null;if('SAB'.includes(rank)&&S.ships.length<MAXSHIP&&R()<(boss?.7:.4)){const pool=SHIPS.filter(d=>m.drop.includes(d.type));const d=wpick(pool,d=>[6,3,1.2,.4][d.rar-1]);addShip(d.id);drop=d.name}
   let clear=false;if(boss&&'SAB'.includes(rank)&&S.cleared<run.mi+1){S.cleared=run.mi+1;clear=true}
-  S.stat.battle++;dcount('battle');run.result={rank,exp,mvp:mvp.name,sunk,drop,clear};run.stage='result';save();render()}
+  sfx('SA'.includes(rank)?'ok':'CD'.includes(rank)?'bad':'ok');S.stat.battle++;dcount('battle');run.result={rank,exp,mvp:mvp.name,sunk,drop,clear};run.stage='result';save();render()}
 function finishPrac(){const P=run.P,E=run.E,sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),eS=E.filter(x=>x.hp<=0).length;
   const eR=sum(E,x=>x.h0-x.hp)/sum(E,x=>x.h0),pR=sum(P,x=>x.h0-x.hp)/Math.max(1,sum(P,x=>x.h0));
   const rank=eS===E.length?'S':eS>=Math.ceil(E.length*2/3)?'A':E[0].hp<=0||eR>pR*2.5?'B':eR>pR?'C':'D';
@@ -476,7 +489,7 @@ sortie(d){const f=S.fleets[0].map(U);if(!f.length){toast('第一艦隊尚未編�
 prac(d){pracCheck();const f=S.fleets[0].map(U),i=+d.i;if(!f.length){toast('第一艦隊尚未編成');return}if(S.prac.used>=3){toast('今天的演習次數用完了');return}
   if(f.some(u=>repairing(u.uid))){toast('有成員正在入渠');return}
   const lv=Math.max(1,Math.round(f.reduce((n,u)=>n+u.lv,0)/f.length)+PRAC[i].dl);S.prac.used++;run={pr:i,mi:-1,ni:0,stage:'node'};
-  run.P=f.map((u,j)=>{const x=mkP(u,j);x.hp=x.h0=x.max;x.protect=true;x.am=1;return x});run.E=PRAC[i].ids.map((id,j)=>mkPE(id,lv,j));run.logHTML='';save();play(phaseDay(run.P,run.E),afterDay)},
+  run.P=f.map((u,j)=>{const x=mkP(u,j);x.hp=x.h0=x.max;x.protect=true;x.am=1;return x});run.E=pracIds(i).map((id,j)=>mkPE(id,lv,j));run.logHTML='';save();play(phaseDay(run.P,run.E),afterDay)},
 fight(){const m=MAPS[run.mi],f=S.fleets[0].map(U);run.P=f.map(mkP);run.E=[...m.nodes[run.ni]].map((c,i)=>mkE(c,i,m.mul||1));run.logHTML='';
   f.forEach(u=>{u.fuel=Math.max(0,u.fuel-20);u.ammo=Math.max(0,u.ammo-20)});save();play(phaseDay(run.P,run.E),afterDay)},
 skip(){if(!playT)return;clearInterval(playT);playT=null;run.q.forEach(e=>applyEv(e,false));run.q=[];const d=run.done;run.done=null;d()},
@@ -484,6 +497,8 @@ night(){play(phaseNight(run.P,run.E),finish)},
 noNight(){finish()},
 advance(){run.ni++;run.stage='node';run.P=null;run.E=null;run.logHTML='';render()},
 retreat(){if(playT){clearInterval(playT);playT=null}run=null;view='home';save();render()},
+talk(){const u=U(S.fleets[0][0]),b=$('#bubble');if(!u||!b)return;b.textContent=talkLine(u);b.hidden=false;clearTimeout(ACT.talk.t);ACT.talk.t=setTimeout(()=>{const x=$('#bubble');if(x)x.hidden=true},4500)},
+sound(){S.opt=S.opt||{};S.opt.sound=S.opt.sound===false;save();if(S.opt.sound)sfx('ok');render()},
 exportSave(){save();const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));modal(`<h2>匯出存檔</h2><div class="sub">把下面整段代碼複製起來，貼到另一台裝置或另一個網址的「匯入存檔」。</div><textarea id="save-code" class="code" readonly>${code}</textarea><div class="row"><button class="btn pri" data-act="copySave">複製代碼</button><button class="btn" data-act="close">關閉</button></div>`)},
 copySave(){const t=$('#save-code');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('已複製'),()=>toast('無法自動複製，請長按全選後複製'))}catch(e){toast('無法自動複製，請長按全選後複製')}},
 importAsk(){modal(`<h2>匯入存檔</h2><div class="sub">貼上匯出的代碼。匯入後會取代這個瀏覽器目前的進度，無法復原。</div><textarea id="load-code" class="code" placeholder="在這裡貼上存檔代碼"></textarea><div class="row"><button class="btn red" data-act="importDo">取代目前進度並匯入</button><button class="btn" data-act="close">取消</button></div>`)},
