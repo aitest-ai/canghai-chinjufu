@@ -219,6 +219,7 @@ const QUESTS=[
 {id:'q17',t:'獵潛初陣',d:'擊沉 5 艘潛艦',n:5,v:()=>S.stat.subk||0,rw:{fuel:200,ammo:200,steel:100}},
 {id:'q18',t:'航道清掃',d:'攻略海域 4-3',n:3,v:()=>S.sub||0,rw:{fuel:800,ammo:800,steel:800,baux:400},bucket:4},
 {id:'q19',t:'士氣如虹',d:'完成 1 次遠征大成功',n:1,v:()=>S.stat.great||0,rw:{fuel:300,ammo:300,baux:150},bucket:1},
+{id:'q20',t:'擴建鎮守府',d:'完成 1 次設施擴建',n:1,v:()=>S.stat.fac||0,rw:{steel:300,fuel:200}},
 {id:'q10',t:'搗毀本陣',d:'攻略海域 2-3',n:7,v:()=>S.cleared,rw:{fuel:999,ammo:999,steel:999,baux:999},bucket:5}];
 const EQ=[
 {id:1,n:'12.7cm 連裝砲',c:'gun',tag:'砲',for:['DD','CL'],b:{fire:2},w:6},
@@ -264,7 +265,8 @@ const MEDALS=[
 {t:'南方制壓',d:'攻略第二海域',c:'#8fa3ad',v:()=>S.cleared>=7},{t:'霧散',d:'攻略第三海域',c:'#c9982f',v:()=>S.cleared>=10},
 {t:'改裝工廠',d:'完成 5 次改裝',c:'#8fa3ad',v:()=>(S.stat.kai||0)>=5},{t:'兵器廠',d:'成功開發 20 件裝備',c:'#8fa3ad',v:()=>(S.stat.dev||0)>=20},
 {t:'無沉沒',d:'完成 30 場戰鬥且沒有任何艦沉沒',c:'#c9982f',v:()=>S.stat.battle>=30&&!(S.stat.lost||0)},
-{t:'獵潛者',d:'擊沉 50 艘潛艦',c:'#8fa3ad',v:()=>(S.stat.subk||0)>=50}];
+{t:'獵潛者',d:'擊沉 50 艘潛艦',c:'#8fa3ad',v:()=>(S.stat.subk||0)>=50},
+{t:'大鎮守府',d:'所有設施擴建到上限',c:'#c9982f',v:()=>FAC.every(x=>fac(x.k)>=x.max)}];
 const medalSVG=(c,on)=>`<svg viewBox="0 0 48 60" width="48" height="60" aria-hidden="true"><path d="M14 0h8l4 18h-6zM34 0h-8l-4 18h6z" fill="${on?'#17384c':'#c5c9c8'}"/><path d="M22 0h4l2 18h-8z" fill="${on?'#d5452c':'#d9dcdb'}"/><circle cx="24" cy="38" r="19" fill="${on?c:'#d9dcdb'}" stroke="${on?'#0003':'#bfc4c3'}" stroke-width="2"/><circle cx="24" cy="38" r="13" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/><path d="M24 28l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#fff" opacity="${on?.9:.5}"/></svg>`;
 const admLv=()=>Math.floor(Math.sqrt((S.stat.aexp||0)/120))+1;
 const PRAC=[{t:'新銳艦隊',d:'比你的艦隊低幾級，適合練手',dl:-3,ids:[1,2,9,13]},{t:'同級艦隊',d:'等級相近的均衡編成',dl:2,ids:[6,11,14,17,20]},{t:'精銳艦隊',d:'等級更高的主力艦隊，經驗最多',dl:8,ids:[7,12,15,18,19,21]}];
@@ -286,7 +288,14 @@ const qOpen=()=>QUESTS.filter(q=>!S.qdone.includes(q.id)&&q.v()>=q.n);
 const dOpen=()=>DAILY.filter(q=>!S.daily.done.includes(q.id)&&(S.daily.c[q.k]||0)>=q.n);
 const qReady=()=>qOpen().length+dOpen().length;
 function grant(q){for(const k in q.rw)S.res[k]+=q.rw[k];if(q.bucket)S.bucket+=q.bucket}
-const KEY='canghai-v1', MAXSHIP=40;
+const KEY='canghai-v1';
+const fac=k=>(S.fac||{})[k]||0,maxShip=()=>40+10*fac('port'),maxEq=()=>80+20*fac('arm'),resCap=()=>3000+1000*fac('store');
+const FAC=[
+{k:'dock',t:'入渠船渠增設',max:2,d:l=>`入渠船渠 ${2+l} 座`,c:l=>({steel:800*(l+1),fuel:400*(l+1)})},
+{k:'yard',t:'建造船渠增設',max:2,d:l=>`建造船渠 ${2+l} 座`,c:l=>({steel:800*(l+1),ammo:400*(l+1)})},
+{k:'port',t:'母港擴張',max:4,d:l=>`所屬艦上限 ${40+10*l} 艘`,c:l=>({steel:500*(l+1),fuel:300*(l+1)})},
+{k:'arm',t:'兵器庫擴張',max:4,d:l=>`裝備上限 ${80+20*l} 件`,c:l=>({steel:400*(l+1),ammo:300*(l+1)})},
+{k:'store',t:'資源倉庫擴建',max:3,d:l=>`自然回復上限 ${3000+1000*l}`,c:l=>({steel:1000*(l+1),baux:300*(l+1)})}];
 let S, view='home', fleetTab=0, run=null, playT=null;
 
 function fresh(){S={v:1,res:{fuel:1000,ammo:1000,steel:1000,baux:500},bucket:3,last:now(),seq:1,ships:[],fleets:[[],[]],build:[null,null],repair:[null,null],exped:null,cleared:0,seen:[],stat:{battle:0,build:0,exped:0},qdone:[],equip:[],eseq:1};dailyCheck();
@@ -340,7 +349,7 @@ function shipRow(u,act,extra){const d=D(u.id),m=maxHp(u),w=hpWord(u.hp,m);
 /* 時間推進 */
 function tick(){const t=now();let dirty=dailyCheck();
   const n=Math.floor((t-S.last)/10000);
-  if(n>0){for(const k of['fuel','ammo','steel'])if(S.res[k]<3000)S.res[k]=Math.min(3000,S.res[k]+n*3);if(S.res.baux<3000)S.res.baux=Math.min(3000,S.res.baux+n);if(!run)S.ships.forEach(u=>{if(cond(u)<49)u.cond=Math.min(49,cond(u)+n)});S.last+=n*10000}
+  if(n>0){for(const k of['fuel','ammo','steel'])if(S.res[k]<resCap())S.res[k]=Math.min(resCap(),S.res[k]+n*3);if(S.res.baux<resCap())S.res.baux=Math.min(resCap(),S.res.baux+n);if(!run)S.ships.forEach(u=>{if(cond(u)<49)u.cond=Math.min(49,cond(u)+n)});S.last+=n*10000}
   S.repair.forEach((r,i)=>{if(r&&r.end<=t){const u=U(r.uid);if(u)u.hp=maxHp(u);S.repair[i]=null;dirty=true;toast((u?D(u.id).name:'')+' 修理完成')}});
   document.querySelectorAll('[data-end]').forEach(e=>{const left=+e.dataset.end-t;if(left<=0&&!e.dataset.z){e.dataset.z=1;dirty=true}e.textContent=fmt(left)});
   renderRes();renderNav();if(n>0||dirty)save();
@@ -363,8 +372,9 @@ function vHome(){const fs=U(S.fleets[0][0]),t=now(),notes=[];
   const d=fs&&D(fs.id);
   return `<section class="panel"><div class="port">${d?`<img class="sec" src="art/s${d.id}.webp" alt="${d.name}" data-act="talk"><div class="bubble" id="bubble" hidden></div>`:''}</div><div class="plate"><div class="info"><div class="sub">秘書艦（第一艦隊旗艦）・點立繪可以和她說話</div><h1>${d?nameOf(fs):'尚未編成'}</h1>${d?`<div class="meta" style="font-size:13px"><span>${TYPE[d.type].n}</span><span>Lv ${fs.lv}</span><span>耐久 ${fs.hp}/${maxHp(fs)}</span></div>`:''}</div><div class="row"><button class="btn pri" data-act="go" data-v="sortie" style="font-size:18px;padding:9px 26px">出擊</button><button class="btn" data-act="go" data-v="fleet">編成</button><button class="btn" data-act="go" data-v="build">建造</button></div></div></section>
   <section class="panel"><h2>提督日誌</h2>${notes.length?notes.map(n=>`<div class="note"><span>${n[0]}</span><button class="btn" data-act="go" data-v="${n[1]}">${n[2]}</button></div>`).join(''):'<div class="sub">目前一切就緒，可以出擊。</div>'}</section>
-  <section class="panel"><h2>鎮守府概況</h2><div class="meta" style="font-size:14px"><span>所屬艦 ${S.ships.length}/${MAXSHIP}</span><span>圖鑑 ${S.seen.length}/${SHIPS.length}</span><span>已攻略海域 ${S.cleared}/${MAPS.length}</span></div><div class="sub">燃料、彈藥、鋼材每 10 秒各回復 3，鋁土回復 1，上限 3000。離開頁面期間也會照常計時。進度只存在這個瀏覽器。</div><div class="row"><button class="btn" data-act="sound">音效：${S.opt&&S.opt.sound===false?'關':'開'}</button><button class="btn" data-act="exportSave">匯出存檔</button><button class="btn" data-act="importAsk">匯入存檔</button><button class="btn" data-act="askReset">重新開始遊戲</button></div></section>
-  <section class="panel"><h2>新手指南</h2><ol class="guide"><li><b>建造</b>：用「巡洋配方」「戰艦配方」多造幾艘，湊滿六艘。</li><li><b>編成</b>：把強的艦放進第一艦隊，出擊前記得補給。</li><li><b>出擊</b>：從 1-1 打起。有艦大破就撤退，硬闖會沉船。</li><li><b>入渠</b>：受損的艦送去修，趕時間用高速修復材。</li><li><b>遠征</b>：第二艦隊放著跑遠征，回來領資源。</li><li><b>演習</b>：每天 3 次，不會受損，練等最快。</li><li><b>強化</b>：到建造分頁開發裝備；Lv 20 可以改裝；多的艦拿去近代化改修。</li><li><b>士氣</b>：每場戰鬥會累，連續出擊會「疲勞」而變弱，放著幾分鐘就恢復。打贏、當旗艦或拿 MVP 會提高士氣，到「高昂」時攻擊和迴避 +10%。</li><li><b>對潛</b>：潛艦只有驅逐艦和輕巡打得到。攻略 2-3 後會開放對潛海域，記得帶上她們並開發對潛兵裝。</li><li><b>任務</b>：每日和主線任務都會送資源，記得領。</li></ol></section>`}
+  <section class="panel"><h2>鎮守府概況</h2><div class="meta" style="font-size:14px"><span>所屬艦 ${S.ships.length}/${maxShip()}</span><span>圖鑑 ${S.seen.length}/${SHIPS.length}</span><span>已攻略海域 ${S.cleared}/${MAPS.length}</span></div><div class="sub">燃料、彈藥、鋼材每 10 秒各回復 3，鋁土回復 1，上限 ${resCap()}。離開頁面期間也會照常計時。進度只存在這個瀏覽器。</div><div class="row"><button class="btn" data-act="sound">音效：${S.opt&&S.opt.sound===false?'關':'開'}</button><button class="btn" data-act="exportSave">匯出存檔</button><button class="btn" data-act="importAsk">匯入存檔</button><button class="btn" data-act="askReset">重新開始遊戲</button></div></section>
+  <section class="panel"><h2>鎮守府擴建</h2><div class="sub">花資源擴充設施，擴建後永久有效。</div>${FAC.map(x=>{const l=fac(x.k),full=l>=x.max,c=x.c(l);return `<div class="map"><div class="info"><div class="nm">${x.t}<span class="chip ${full?'g':''}">${full?'已達上限':`${l}/${x.max}`}</span></div><div class="sub">目前：${x.d(l)}${full?'':`　擴建後：${x.d(l+1)}`}</div>${full?'':`<div class="meta">${Object.entries(c).map(([r,v])=>`<span>${RN[r]} ${v}</span>`).join('')}</div>`}</div>${full?'':`<button class="btn pri" data-act="facUp" data-k="${x.k}">擴建</button>`}</div>`}).join('')}</section>
+  <section class="panel"><h2>新手指南</h2><ol class="guide"><li><b>建造</b>：用「巡洋配方」「戰艦配方」多造幾艘，湊滿六艘。</li><li><b>編成</b>：把強的艦放進第一艦隊，出擊前記得補給。</li><li><b>出擊</b>：從 1-1 打起。有艦大破就撤退，硬闖會沉船。</li><li><b>入渠</b>：受損的艦送去修，趕時間用高速修復材。</li><li><b>遠征</b>：第二艦隊放著跑遠征，回來領資源。</li><li><b>演習</b>：每天 3 次，不會受損，練等最快。</li><li><b>強化</b>：到建造分頁開發裝備；Lv 20 可以改裝；多的艦拿去近代化改修。</li><li><b>士氣</b>：每場戰鬥會累，連續出擊會「疲勞」而變弱，放著幾分鐘就恢復。打贏、當旗艦或拿 MVP 會提高士氣，到「高昂」時攻擊和迴避 +10%。</li><li><b>對潛</b>：潛艦只有驅逐艦和輕巡打得到。攻略 2-3 後會開放對潛海域，記得帶上她們並開發對潛兵裝。</li><li><b>擴建</b>：資源多了就到母港下方擴建設施，增加船渠、艦數上限和資源上限。</li><li><b>任務</b>：每日和主線任務都會送資源，記得領。</li></ol></section>`}
 function vFleet(){const f=S.fleets[fleetTab],lock=fleetTab===1&&S.exped,c=supplyCost(fleetTab);let slots='';
   for(let i=0;i<6;i++){const u=U(f[i]);slots+=u?shipRow(u,lock?'':'slot',`<span>燃 ${u.fuel}%</span><span>彈 ${u.ammo}%</span>`).replace('data-uid=',`data-i="${i}" data-uid=`):(lock?'':`<button class="ship empty" data-act="slot" data-i="${i}">${i===0?'旗艦':'第 '+(i+1)+' 艦'}　點此配置</button>`)}
   const pw=u=>stat(u,'fire')+stat(u,'torp')*.6+stat(u,'armor')+maxHp(u),SORT={rar:['稀有度',(a,b)=>D(b.id).rar-D(a.id).rar||b.lv-a.lv],lv:['等級',(a,b)=>b.lv-a.lv||D(b.id).rar-D(a.id).rar],pw:['戰力',(a,b)=>pw(b)-pw(a)],new:['入手順',(a,b)=>b.uid-a.uid]};
@@ -383,7 +393,7 @@ function vBuild(){const t=now();
   <section class="panel"><h2>船渠</h2>${docks}</section>
   <section class="panel"><h2>裝備開發</h2><div class="sub">消耗資源開發裝備，約四次會失敗一次。裝備在軍艦的詳細資料裡裝上。</div>
   ${Object.keys(DEVC).map(k=>`<div class="map"><div class="info"><div class="nm">${DEVN[k]}</div><div class="meta">${Object.entries(DEVC[k]).map(([r,v])=>`<span>${RN[r]} ${v}</span>`).join('')}</div></div><button class="btn pri" data-act="dev" data-c="${k}">開發</button></div>`).join('')}
-  <div class="sub">持有裝備 ${S.equip.length}/80（已裝上 ${S.equip.filter(e=>e.on).length}）</div>
+  <div class="sub">持有裝備 ${S.equip.length}/${maxEq()}（已裝上 ${S.equip.filter(e=>e.on).length}）</div>
   ${EQ.filter(q=>S.equip.some(e=>e.id===q.id)).map(q=>{const all=S.equip.filter(e=>e.id===q.id),free=all.filter(e=>!e.on).length;return `<div class="slot"><div>${tagH(q)} <b>${q.n}</b>　<span class="sub">${eqTxt(q)}　可裝：${q.for.map(t=>TYPE[t].n).join('、')}</span><div class="sub">持有 ${all.length}，閒置 ${free}</div></div><button class="btn" data-act="eqScrap" data-id="${q.id}" ${free?'':'disabled'}>廢棄 1 件（鋼材 +5）</button></div>`}).join('')}</section>`}
 function repInfo(u){const d=D(u.id),dm=maxHp(u)-u.hp,m=TYPE[d.type].rm;return{sec:Math.ceil(dm*(3+u.lv*.2)*m),steel:Math.ceil(dm*m*2),fuel:Math.ceil(dm*m)}}
 function vDock(){const t=now();
@@ -463,7 +473,7 @@ function finish(){if(run.pr!=null)return finishPrac();const m=MAPS[run.mi],P=run
   const rank=eS===E.length?'S':eS>=Math.ceil(E.length*2/3)?'A':E[0].hp<=0||(!m.side&&eR>pR*2.5)?'B':eR>pR?'C':'D';
   const exp=Math.round(m.exp*(boss?1.5:1)*({S:1.2,A:1,B:1,C:.8,D:.5})[rank]),mvp=P.reduce((a,b)=>b.dealt>a.dealt?b:a),sunk=[];
   P.forEach((x,i)=>{const u=U(x.uid);u.hp=x.hp;if(x.hp<=0){sunk.push(x.name);S.ships=S.ships.filter(s=>s.uid!==x.uid);S.fleets[0]=S.fleets[0].filter(id=>id!==x.uid)}else{gain(u,exp*(i===0?1.5:1)*(x===mvp?2:1));condAdd(u,({S:5,A:3,B:1,C:-2,D:-5})[rank]+(i===0?3:0)+(x===mvp?8:0))}});
-  let drop=null;if('SAB'.includes(rank)&&S.ships.length<MAXSHIP&&R()<(boss?.7:.4)){const pool=SHIPS.filter(d=>m.drop.includes(d.type));const d=wpick(pool,d=>[6,3,1.2,.4][d.rar-1]);addShip(d.id);drop=d.name}
+  let drop=null;if('SAB'.includes(rank)&&S.ships.length<maxShip()&&R()<(boss?.7:.4)){const pool=SHIPS.filter(d=>m.drop.includes(d.type));const d=wpick(pool,d=>[6,3,1.2,.4][d.rar-1]);addShip(d.id);drop=d.name}
   S.stat.aexp=(S.stat.aexp||0)+exp;S.stat.kill=(S.stat.kill||0)+eS;S.stat.lost=(S.stat.lost||0)+sunk.length;if(rank==='S')S.stat.s=(S.stat.s||0)+1;if('SAB'.includes(rank))S.stat.win=(S.stat.win||0)+1;
   S.stat.subk=(S.stat.subk||0)+E.filter(x=>x.type==='SS'&&x.hp<=0).length;let clear=false;if(boss&&'SAB'.includes(rank)){if(m.side){if((S.sub||0)<m.side){S.sub=m.side;clear=true}}else if(S.cleared<run.mi+1){S.cleared=run.mi+1;clear=true}}
   sfx('SA'.includes(rank)?'ok':'CD'.includes(rank)?'bad':'ok');S.stat.battle++;dcount('battle');run.result={rank,exp,mvp:mvp.name,sunk,drop,clear};run.stage='result';save();render()}
@@ -512,12 +522,13 @@ eqPick(d){const u=U(+d.uid),t=D(u.id).type,g={};S.equip.filter(e=>!e.on&&EQD(e.i
   modal(`<h2>選擇裝備：${nameOf(u)}</h2>${ids.map(id=>{const q=EQD(+id);return `<button class="btn eq" data-act="eqOn" data-uid="${u.uid}" data-eid="${g[id][0].eid}">${tagH(q)}${q.n}<small>${eqTxt(q)}　持有 ${g[id].length}</small></button>`}).join('')||'<div class="sub">沒有這艘艦能裝的閒置裝備。到「建造」分頁的裝備開發製作。</div>'}<button class="btn" data-act="detail" data-uid="${u.uid}">返回</button>`)},
 eqOn(d){const u=U(+d.uid),e=S.equip.find(x=>x.eid===+d.eid);if(!u||!e||e.on||eqOf(u).length>=SLOT[D(u.id).type])return;e.on=u.uid;save();render();ACT.detail({uid:u.uid})},
 eqOff(d){const e=S.equip.find(x=>x.eid===+d.eid);if(!e)return;e.on=0;const u=U(+d.uid);if(u)u.hp=Math.min(u.hp,maxHp(u));save();render();ACT.detail({uid:+d.uid})},
-dev(d){const c=DEVC[d.c];if(!c)return;if(S.equip.length>=80){toast('裝備已達 80 件上限，請先廢棄');return}if(!pay(c))return;dcount('dev');
+dev(d){const c=DEVC[d.c];if(!c)return;if(S.equip.length>=maxEq()){toast(`裝備已達 ${maxEq()} 件上限，請先廢棄或擴張兵器庫`);return}if(!pay(c))return;dcount('dev');
   if(R()<.25){save();toast('開發失敗，沒有得到裝備');render();return}
   const q=wpick(EQ.filter(e=>e.c===d.c),e=>e.w);S.equip.push({eid:S.eseq++,id:q.id,on:0});S.stat.dev=(S.stat.dev||0)+1;save();toast('開發成功：'+q.n);render()},
 eqScrap(d){const i=S.equip.findIndex(e=>!e.on&&e.id===+d.id);if(i<0)return;S.equip.splice(i,1);S.res.steel+=5;save();render()},
 form(d){S.fm=d.k;if(run)run.fm=d.k;save();render()},
 lock(d){const u=U(+d.uid);u.lock=!u.lock;save();render();ACT.detail({uid:u.uid})},
+facUp(d){const x=FAC.find(f=>f.k===d.k),l=fac(d.k);if(!x||l>=x.max||!pay(x.c(l)))return;S.fac=S.fac||{};S.fac[d.k]=l+1;if(d.k==='dock')S.repair.push(null);if(d.k==='yard')S.build.push(null);S.stat.fac=(S.stat.fac||0)+1;sfx('ok');save();toast(`${x.t}完成：${x.d(l+1)}`);render()},
 sortBy(d){(S.opt=S.opt||{}).sort=d.k;save();render()},filterBy(d){(S.opt=S.opt||{}).filter=d.k;save();render()},
 supplyAll(){const c=[0,1].reduce((o,i)=>{const x=supplyCost(i);o.fuel+=x.fuel;o.ammo+=x.ammo;return o},{fuel:0,ammo:0});if(S.exped||!pay(c))return;S.fleets.flat().forEach(id=>{const u=U(id);u.fuel=u.ammo=100});dcount('supply');save();toast('兩支艦隊補給完成');render()},
 autoFleet(d){if(fleetTab===1&&S.exped)return;const other=S.fleets[1-fleetTab],pw=u=>stat(u,'fire')+stat(u,'torp')*.6+stat(u,'armor')+maxHp(u);
@@ -527,7 +538,7 @@ autoFleet(d){if(fleetTab===1&&S.exped)return;const other=S.fleets[1-fleetTab],pw
 plane(d){const u=U(+d.uid),p=planesOf(u),i=+d.i;p[i]={f:'b',b:'t',t:'f'}[p[i]];save();ACT.detail({uid:u.uid})},
 preset(d){const a=d.r.split(',');['fuel','ammo','steel','baux'].forEach((k,i)=>$('#in-'+k).value=a[i])},
 build(){const i=S.build.indexOf(null);if(i<0){toast('船渠已滿');return}
-  if(S.ships.length+S.build.filter(Boolean).length>=MAXSHIP){toast('所屬艦已達上限，請先解體');return}
+  if(S.ships.length+S.build.filter(Boolean).length>=maxShip()){toast('所屬艦已達上限，請先解體');return}
   const c={};for(const k of['fuel','ammo','steel','baux'])c[k]=Math.min(999,Math.max(30,Math.floor(+$('#in-'+k).value)||30));vBuild.r=c;
   if(!pay(c))return;const w={DD:40,CL:25,CA:0,BB:0,CV:0};
   if(c.fuel>=250&&c.steel>=200)w.CA=30;if(c.fuel>=400&&c.ammo>=100&&c.steel>=600){w.BB=35;w.DD=5;w.CL=10}if(c.fuel>=300&&c.steel>=400&&c.baux>=300){w.CV=40;w.DD=5;w.CL=10}
@@ -561,7 +572,7 @@ pracFight(){pracCheck();const f=S.fleets[0].map(U),i=run.pr,fm=curForm().m;if(S.
   const lv=Math.max(1,Math.round(f.reduce((n,u)=>n+u.lv,0)/f.length)+PRAC[i].dl);S.prac.used++;
   run.P=f.map((u,j)=>{const x=mkP(u,j);x.hp=x.h0=x.max;x.protect=true;x.am=1;['fire','torp','evade','armor','asw'].forEach(k=>{if(fm[k])x[k]=Math.round(x[k]*fm[k])});return x});run.air=fm.air;run.E=pracIds(i).map((id,j)=>mkPE(id,lv,j));run.logHTML='';save();play(phaseDay(run.P,run.E),afterDay)},
 fight(){if(run.pr!=null)return ACT.pracFight();const m=MAPS[run.mi],f=S.fleets[0].map(U),fm=curForm().m;run.P=f.map(mkP);run.P.forEach(x=>{['fire','torp','evade','armor','asw'].forEach(k=>{if(fm[k])x[k]=Math.round(x[k]*fm[k])})});run.air=fm.air;run.E=[...m.nodes[run.ni]].map((c,i)=>mkE(c,i,m.mul||1));run.logHTML='';
-  f.forEach(u=>{u.fuel=Math.max(0,u.fuel-20);u.ammo=Math.max(0,u.ammo-20);condAdd(u,-6)});save();play(phaseDay(run.P,run.E),afterDay)},
+  f.forEach(u=>{u.fuel=Math.max(0,u.fuel-20);u.ammo=Math.max(0,u.ammo-20);condAdd(u,-9)});save();play(phaseDay(run.P,run.E),afterDay)},
 skip(){if(!playT)return;clearInterval(playT);playT=null;run.q.forEach(e=>applyEv(e,false));run.q=[];const d=run.done;run.done=null;d()},
 night(){if(run.pr==null)run.P.forEach(x=>{const u=U(x.uid);if(u)condAdd(u,-2)});play(phaseNight(run.P,run.E),finish)},
 noNight(){finish()},
